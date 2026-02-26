@@ -66,6 +66,17 @@ export default class GameScene extends Phaser.Scene {
     this.input.on('pointerup', this.onPointerUp, this)
 
     this.cameras.main.fadeIn(300, 0, 0, 0)
+
+    this.events.on('shutdown', this.cleanup, this)
+  }
+
+  cleanup() {
+    this.input.off('pointerdown', this.onPointerDown, this)
+    this.input.off('pointermove', this.onPointerMove, this)
+    this.input.off('pointerup', this.onPointerUp, this)
+    if (this.matter && this.matter.world) {
+      this.matter.world.off('collisionstart', this._onCollision, this)
+    }
   }
 
   setupSounds() {
@@ -83,27 +94,7 @@ export default class GameScene extends Phaser.Scene {
     // Debounce: track last bounce time to avoid rapid-fire repeats
     this._lastBounceAt = 0
 
-    this.matter.world.on('collisionstart', (event) => {
-      for (const pair of event.pairs) {
-        const la = pair.bodyA.label
-        const lb = pair.bodyB.label
-        if (la !== 'ball' && lb !== 'ball') continue
-
-        const vel = this.ball.velocity
-        const speed = Math.sqrt(vel.x * vel.x + vel.y * vel.y)
-        if (speed < 1) continue  // ignore grazing contacts
-
-        const now = this.time.now
-        if (now - this._lastBounceAt < 80) continue  // debounce 80ms
-        this._lastBounceAt = now
-
-        if (la === 'wall' || lb === 'wall') {
-          this.wallSound.play('hit')
-        } else if (la === 'obstacle' || lb === 'obstacle') {
-          this.obstacleSound.play('hit')
-        }
-      }
-    })
+    this.matter.world.on('collisionstart', this._onCollision, this)
   }
 
   drawCourse() {
@@ -264,6 +255,28 @@ export default class GameScene extends Phaser.Scene {
     })
 
     this.ball = this.ballVisual.body
+  }
+
+  _onCollision(event) {
+    for (const pair of event.pairs) {
+      const la = pair.bodyA.label
+      const lb = pair.bodyB.label
+      if (la !== 'ball' && lb !== 'ball') continue
+
+      const vel = this.ball.velocity
+      const speed = Math.sqrt(vel.x * vel.x + vel.y * vel.y)
+      if (speed < 1) continue  // ignore grazing contacts
+
+      const now = this.time.now
+      if (now - this._lastBounceAt < 80) continue  // debounce 80ms
+      this._lastBounceAt = now
+
+      if (la === 'wall' || lb === 'wall') {
+        this.wallSound.play('hit')
+      } else if (la === 'obstacle' || lb === 'obstacle') {
+        this.obstacleSound.play('hit')
+      }
+    }
   }
 
   _drawBallDecals(x, y, rollAngle, travelAngle) {
