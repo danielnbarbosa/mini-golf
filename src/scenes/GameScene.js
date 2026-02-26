@@ -30,6 +30,14 @@ export default class GameScene extends Phaser.Scene {
 
     // Audio
     this.setupSounds()
+    if (this.holeIndex === 0) {
+      const bgMusic = this.sound.get('bgmusic')
+      if (bgMusic && !bgMusic.isPlaying) {
+        bgMusic.setVolume(0)
+        bgMusic.play()
+        this.tweens.add({ targets: bgMusic, volume: 0.35, duration: 1000 })
+      }
+    }
 
     // Draw course (below everything)
     this.drawCourse()
