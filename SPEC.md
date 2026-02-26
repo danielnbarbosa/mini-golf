@@ -1,0 +1,1 @@
+Make a mini-golf game where the user can use the mouse to control the direction and the force with which to hit the ball.  There will be several holes but for now lets start with one.  See the drawing at @hole01.jpg for how the first hole should look.  The ball starts on the rectangular patch at the bottom, the cup is at the top right.
