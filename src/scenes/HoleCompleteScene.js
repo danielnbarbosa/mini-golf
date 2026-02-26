@@ -10,7 +10,7 @@ const SCORE_LABELS = [
   { diff:  2, label: 'Double Bogey', color: '#EF5350' },
 ]
 
-function getScoreInfo(strokes, par) {
+export function getScoreInfo(strokes, par) {
   const diff = strokes - par
   for (const entry of SCORE_LABELS) {
     if (entry.diff === diff) return entry

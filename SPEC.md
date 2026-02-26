@@ -27,17 +27,23 @@ The canvas fills the browser window responsively. Phaser's `Scale.FIT` mode with
 mini-golf/
 ├── src/
 │   ├── main.js              # Phaser game config, entry point
+│   ├── levels.js            # Level registry (LEVELS map + HOLE_SEQUENCE array)
 │   ├── scenes/
-│   │   ├── BootScene.js     # Asset preload
-│   │   ├── MenuScene.js     # Title screen
-│   │   ├── GameScene.js     # Main gameplay (reused per hole)
+│   │   ├── BootScene.js          # Asset preload
+│   │   ├── MenuScene.js          # Title screen
+│   │   ├── GameScene.js          # Main gameplay (input, physics loop, HUD)
 │   │   ├── HoleCompleteScene.js  # Celebration overlay
-│   │   └── ScorecardScene.js    # Final scorecard
+│   │   └── ScorecardScene.js     # Final scorecard
+│   ├── helpers/
+│   │   ├── BallManager.js   # Ball creation, visuals, checkBallSink, sinkBall
+│   │   └── CourseRenderer.js # Course drawing, boundary walls, obstacles, cup
 │   ├── levels/
-│   │   └── hole01.json      # Level data for hole 1
-│   └── assets/
-│       ├── audio/           # Sound effects + music
-│       └── images/          # Sprites, UI elements
+│   │   ├── hole01.json      # Level data for hole 1
+│   │   └── hole02.json      # Level data for hole 2
+│   └── __tests__/
+│       ├── levels.test.js      # Level registry & JSON structure
+│       ├── BallManager.test.js # checkBallSink physics math
+│       └── scoring.test.js     # getScoreInfo, getRelative, getRelativeColor
 ├── index.html
 ├── package.json
 └── vite.config.js
@@ -65,7 +71,7 @@ Each hole is defined as a JSON file with the following structure:
 }
 ```
 
-Adding a new hole only requires creating a new JSON file and registering it in the hole sequence array in `main.js`.
+Adding a new hole only requires creating a new JSON file and registering it in `src/levels.js` (add to `LEVELS` and `HOLE_SEQUENCE`).
 
 ---
 
@@ -207,6 +213,30 @@ Based on `holes/hole02.jpeg`. The course is a keyhole / golf-pin shape:
 - **Cup**: Centered inside the circular top section, near the top of the circle.
 - **Obstacles**: Two horizontal rectangular walls staggered across the corridor — the upper obstacle sits on the right half of the corridor, the lower obstacle sits on the left-center — creating a slalom the player must navigate.
 - **Boundary polygon** (16 vertices, clockwise): Circle approximated with 8 points atop a rectangular corridor; the left wall has three extra vertices forming the triangular bay at `[240, 370]`.
+
+---
+
+## Unit Tests
+
+Tests use **Vitest** (`bun run test`), configured via the `test` block in `vite.config.js`.
+
+### What's tested
+
+| File | Covers |
+|---|---|
+| `__tests__/levels.test.js` | `HOLE_SEQUENCE` ordering; `LEVELS` completeness; every level's boundary vertices, tee/cup coords, par, maxStrokes, and obstacle fields |
+| `__tests__/BallManager.test.js` | `checkBallSink` — inside/outside sink radius, speed threshold, diagonal distance; `BALL_RADIUS` constant |
+| `__tests__/scoring.test.js` | `getScoreInfo` (Albatross through +N), `getRelative` (E/+N/−N strings), `getRelativeColor` (gold/white/orange/red) |
+
+### Strategy
+
+- `BallManager.js` and `levels.js` have no Phaser imports and are tested directly.
+- Scene modules that import Phaser are tested by mocking `phaser` with `vi.mock`. Only the exported pure functions are exercised — no Phaser scene lifecycle is invoked.
+- `GameScene.js` is not directly unit-tested; its logic that is worth testing (shot physics, ball-state checks) is either covered through `BallManager` helpers or is integration-level behavior best verified by playing the game.
+
+### Adding tests for a new hole
+
+Creating a new JSON file and registering it in `levels.js` is sufficient — the `levels.test.js` suite validates all entries in `LEVELS` generically and will automatically cover the new hole.
 
 ---
 

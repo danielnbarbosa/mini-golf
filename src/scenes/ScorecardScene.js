@@ -1,12 +1,12 @@
 import Phaser from 'phaser'
 
-function getRelative(strokes, par) {
+export function getRelative(strokes, par) {
   const diff = strokes - par
   if (diff === 0) return 'E'
   return diff > 0 ? `+${diff}` : `${diff}`
 }
 
-function getRelativeColor(strokes, par) {
+export function getRelativeColor(strokes, par) {
   const diff = strokes - par
   if (diff < 0) return '#FFD700'
   if (diff === 0) return '#FFFFFF'
