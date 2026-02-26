@@ -236,9 +236,22 @@ export default class GameScene extends Phaser.Scene {
 
     // Ball visual with physics body
     this.ballVisual = this.add.arc(tee.x, tee.y, BALL_RADIUS)
-    this.ballVisual.setFillStyle(0xFFFFFF)
-    this.ballVisual.setStrokeStyle(1.5, 0xBBBBBB)
+    this.ballVisual.setFillStyle(0xF0F0F0)
+    this.ballVisual.setStrokeStyle(1, 0x999999)
     this.ballVisual.setDepth(4)
+
+    // Dimples + stripe drawn on a graphics object above the ball
+    this.ballAngle = 0
+    this.lastTravelAngle = 0
+    this.ballDimples = this.add.graphics()
+    this.ballDimples.setDepth(5)
+    this._drawBallDecals(tee.x, tee.y, 0, 0)
+
+    // Highlight: small arc offset up-left to simulate light
+    this.ballHighlight = this.add.arc(tee.x - 4, tee.y - 4, 4)
+    this.ballHighlight.setFillStyle(0xFFFFFF)
+    this.ballHighlight.setAlpha(0.7)
+    this.ballHighlight.setDepth(6)
 
     this.matter.add.gameObject(this.ballVisual, {
       shape: { type: 'circle', radius: BALL_RADIUS },
@@ -251,6 +264,52 @@ export default class GameScene extends Phaser.Scene {
     })
 
     this.ball = this.ballVisual.body
+  }
+
+  _drawBallDecals(x, y, rollAngle, travelAngle) {
+    this.ballDimples.clear()
+
+    const tCos = Math.cos(travelAngle)
+    const tSin = Math.sin(travelAngle)
+    const pCos = -tSin  // perpendicular to travel
+    const pSin = tCos
+    const r = BALL_RADIUS
+
+    // 3 rolling chords at different phases — like latitude lines on a globe
+    for (const phase of [0, Math.PI / 3, Math.PI * 2 / 3]) {
+      const offset = Math.sin(rollAngle + phase) * r * 0.9
+      const halfLen = Math.sqrt(Math.max(0, r * r - offset * offset)) * 0.92
+      const alpha = (halfLen / r) * 0.55
+      this.ballDimples.lineStyle(1.5, 0xAAAAAA, alpha)
+      const cx = x + tCos * offset
+      const cy = y + tSin * offset
+      this.ballDimples.lineBetween(
+        cx + pCos * halfLen, cy + pSin * halfLen,
+        cx - pCos * halfLen, cy - pSin * halfLen
+      )
+    }
+
+    // Rolling dimples — sweep across the ball surface in the direction of travel
+    const dimples = [
+      { perp: 0, phase: 0 },
+      { perp: 5, phase: Math.PI * 0.4 },
+      { perp: -5, phase: Math.PI * 0.8 },
+      { perp: 3, phase: Math.PI * 1.2 },
+      { perp: -3, phase: Math.PI * 1.6 },
+      { perp: 7, phase: Math.PI * 0.6 },
+      { perp: -7, phase: Math.PI * 1.4 },
+    ]
+    for (const d of dimples) {
+      const depth = Math.cos(rollAngle + d.phase)
+      if (depth < 0) continue // on the underside — hidden
+      const along = Math.sin(rollAngle + d.phase) * r * 0.8
+      const dx = x + tCos * along + pCos * d.perp
+      const dy = y + tSin * along + pSin * d.perp
+      const distSq = (dx - x) * (dx - x) + (dy - y) * (dy - y)
+      if (distSq > (r - 2) * (r - 2)) continue // clip to ball edge
+      this.ballDimples.fillStyle(0x999999, depth * 0.45)
+      this.ballDimples.fillCircle(dx, dy, 1 + depth * 0.6)
+    }
   }
 
   createHUD() {
@@ -439,7 +498,7 @@ export default class GameScene extends Phaser.Scene {
 
     // Animate ball into cup
     this.tweens.add({
-      targets: [this.ballVisual, this.ballShadow],
+      targets: [this.ballVisual, this.ballShadow, this.ballHighlight],
       x: cup.x,
       y: cup.y,
       scaleX: 0,
@@ -447,6 +506,7 @@ export default class GameScene extends Phaser.Scene {
       alpha: 0,
       duration: 500,
       ease: 'Cubic.easeIn',
+      onUpdate: () => { this.ballDimples.clear() },
       onComplete: () => { animDone = true; tryAdvance() },
     })
   }
@@ -478,8 +538,19 @@ export default class GameScene extends Phaser.Scene {
   update() {
     if (this.ballSunk) return
 
+    const bx = this.ballVisual.x
+    const by = this.ballVisual.y
+
+    // Accumulate rolling angle based on distance traveled this frame
+    const vel = this.ball.velocity
+    const speed = Math.sqrt(vel.x * vel.x + vel.y * vel.y)
+    this.ballAngle += speed / BALL_RADIUS
+    if (speed > 0.5) this.lastTravelAngle = Math.atan2(vel.y, vel.x)
+
     // Sync shadow to ball
-    this.ballShadow.setPosition(this.ballVisual.x + 3, this.ballVisual.y + 3)
+    this.ballShadow.setPosition(bx + 3, by + 3)
+    this._drawBallDecals(bx, by, this.ballAngle, this.lastTravelAngle)
+    this.ballHighlight.setPosition(bx - 4, by - 4)
 
     // Physics state checks
     this.checkBallState()
