@@ -28,6 +28,9 @@ export default class GameScene extends Phaser.Scene {
   create() {
     this.levelData = LEVELS[HOLE_SEQUENCE[this.holeIndex]]
 
+    // Audio
+    this.setupSounds()
+
     // Draw course (below everything)
     this.drawCourse()
 
@@ -55,6 +58,43 @@ export default class GameScene extends Phaser.Scene {
     this.input.on('pointerup', this.onPointerUp, this)
 
     this.cameras.main.fadeIn(300, 0, 0, 0)
+  }
+
+  setupSounds() {
+    this.shotSound    = this.sound.add('shot_fired',    { volume: 0.8 })
+    this.sinkSound    = this.sound.add('ball_sinking',  { volume: 0.9 })
+    this.rollingSound = this.sound.add('ball_rolling',  { loop: true, volume: 0.25 })
+
+    // Bounce sounds clipped to first ~1 second (first bounce hit only)
+    this.wallSound     = this.sound.add('ball_wall',     { volume: 0.7 })
+    this.obstacleSound = this.sound.add('ball_obstacle', { volume: 0.7 })
+    this.wallSound.addMarker({ name: 'hit', start: 0.3, duration: 1 })
+    this.obstacleSound.addMarker({ name: 'hit', start: 0.3, duration: 1 })
+
+    // Debounce: track last bounce time to avoid rapid-fire repeats
+    this._lastBounceAt = 0
+
+    this.matter.world.on('collisionstart', (event) => {
+      for (const pair of event.pairs) {
+        const la = pair.bodyA.label
+        const lb = pair.bodyB.label
+        if (la !== 'ball' && lb !== 'ball') continue
+
+        const vel = this.ball.velocity
+        const speed = Math.sqrt(vel.x * vel.x + vel.y * vel.y)
+        if (speed < 1) continue  // ignore grazing contacts
+
+        const now = this.time.now
+        if (now - this._lastBounceAt < 80) continue  // debounce 80ms
+        this._lastBounceAt = now
+
+        if (la === 'wall' || lb === 'wall') {
+          this.wallSound.play('hit')
+        } else if (la === 'obstacle' || lb === 'obstacle') {
+          this.obstacleSound.play('hit')
+        }
+      }
+    })
   }
 
   drawCourse() {
@@ -335,6 +375,9 @@ export default class GameScene extends Phaser.Scene {
     this.strokes++
     this.ballStopped = false
     this.updateHUD()
+
+    this.shotSound.play()
+    if (!this.rollingSound.isPlaying) this.rollingSound.play()
   }
 
   checkBallState() {
@@ -358,6 +401,7 @@ export default class GameScene extends Phaser.Scene {
     if (!this.ballStopped && speed < STOP_THRESHOLD) {
       this.matter.body.setVelocity(this.ball, { x: 0, y: 0 })
       this.ballStopped = true
+      this.rollingSound.stop()
 
       if (this.strokes >= this.levelData.maxStrokes) {
         this.time.delayedCall(600, () => this.completeHole())
@@ -374,6 +418,8 @@ export default class GameScene extends Phaser.Scene {
     // Stop physics
     this.matter.body.setVelocity(this.ball, { x: 0, y: 0 })
     this.matter.body.setStatic(this.ball, true)
+    this.rollingSound.stop()
+    this.sinkSound.play()
 
     // Animate ball into cup
     this.tweens.add({

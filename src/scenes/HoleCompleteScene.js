@@ -35,6 +35,8 @@ export default class HoleCompleteScene extends Phaser.Scene {
   create() {
     const { width, height } = this.scale
     const scoreInfo = getScoreInfo(this.strokes, this.par)
+
+    this.sound.play('hole_complete', { volume: 0.8 })
     const holeNum = this.holeIndex + 1
 
     // Dim overlay

@@ -67,6 +67,16 @@ export default class MenuScene extends Phaser.Scene {
       color: '#81C784',
     }).setOrigin(0.5)
 
+    // Background music — start once, let it loop across all scenes
+    let bgMusic = this.sound.get('bgmusic')
+    if (!bgMusic) {
+      bgMusic = this.sound.add('bgmusic', { loop: true, volume: 0.35 })
+      bgMusic.play()
+    } else if (!bgMusic.isPlaying) {
+      bgMusic.setVolume(0.35)
+      bgMusic.play()
+    }
+
     this.cameras.main.fadeIn(300, 0, 0, 0)
   }
 }

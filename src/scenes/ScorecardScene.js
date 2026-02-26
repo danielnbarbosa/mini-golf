@@ -26,6 +26,17 @@ export default class ScorecardScene extends Phaser.Scene {
   create() {
     const { width, height } = this.scale
 
+    // Fade out background music
+    const bgMusic = this.sound.get('bgmusic')
+    if (bgMusic && bgMusic.isPlaying) {
+      this.tweens.add({
+        targets: bgMusic,
+        volume: 0,
+        duration: 1500,
+        onComplete: () => bgMusic.stop(),
+      })
+    }
+
     // Background
     this.add.rectangle(width / 2, height / 2, width, height, 0x1B5E20)
 
