@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { HOLE_SEQUENCE } from '../levels.js'
 
 export default class MenuScene extends Phaser.Scene {
   constructor() {
@@ -19,7 +20,7 @@ export default class MenuScene extends Phaser.Scene {
     deco.fillCircle(500, 200, 60)
 
     // Title
-    this.add.text(width / 2, height / 2 - 100, 'MINI GOLF', {
+    this.add.text(width / 2, height / 2 - 130, 'MINI GOLF', {
       fontSize: '72px',
       fontFamily: 'system-ui, Arial, sans-serif',
       color: '#FFFFFF',
@@ -29,16 +30,16 @@ export default class MenuScene extends Phaser.Scene {
     }).setOrigin(0.5)
 
     // Subtitle
-    this.add.text(width / 2, height / 2 - 30, '⛳ Aim. Shoot. Sink.', {
+    this.add.text(width / 2, height / 2 - 60, '⛳ Aim. Shoot. Sink.', {
       fontSize: '24px',
       fontFamily: 'system-ui, Arial, sans-serif',
       color: '#A5D6A7',
     }).setOrigin(0.5)
 
-    // Play button background
-    const btnBg = this.add.rectangle(width / 2, height / 2 + 80, 220, 65, 0x4CAF50)
+    // Play button (starts from hole 1)
+    const btnBg = this.add.rectangle(width / 2, height / 2 + 30, 220, 65, 0x4CAF50)
       .setInteractive({ cursor: 'pointer' })
-    const btnText = this.add.text(width / 2, height / 2 + 80, 'PLAY', {
+    const btnText = this.add.text(width / 2, height / 2 + 30, 'PLAY', {
       fontSize: '36px',
       fontFamily: 'system-ui, Arial, sans-serif',
       color: '#FFFFFF',
@@ -57,6 +58,42 @@ export default class MenuScene extends Phaser.Scene {
       this.cameras.main.fadeOut(200, 0, 0, 0)
       this.time.delayedCall(200, () => {
         this.scene.start('GameScene', { holeIndex: 0, scores: [] })
+      })
+    })
+
+    // Jump-to-hole row
+    this.add.text(width / 2, height / 2 + 115, 'jump to hole', {
+      fontSize: '15px',
+      fontFamily: 'system-ui, Arial, sans-serif',
+      color: '#81C784',
+    }).setOrigin(0.5)
+
+    const holeBtnSize = 52
+    const holeBtnGap = 14
+    const totalW = HOLE_SEQUENCE.length * holeBtnSize + (HOLE_SEQUENCE.length - 1) * holeBtnGap
+    const startX = width / 2 - totalW / 2 + holeBtnSize / 2
+
+    HOLE_SEQUENCE.forEach((_, i) => {
+      const bx = startX + i * (holeBtnSize + holeBtnGap)
+      const by = height / 2 + 162
+
+      const bg = this.add.rectangle(bx, by, holeBtnSize, holeBtnSize, 0x1B5E20)
+        .setStrokeStyle(2, 0x4CAF50)
+        .setInteractive({ cursor: 'pointer' })
+      const label = this.add.text(bx, by, `${i + 1}`, {
+        fontSize: '24px',
+        fontFamily: 'system-ui, Arial, sans-serif',
+        color: '#FFFFFF',
+        fontStyle: 'bold',
+      }).setOrigin(0.5)
+
+      bg.on('pointerover', () => { bg.setFillStyle(0x2E7D32); label.setScale(1.1) })
+      bg.on('pointerout',  () => { bg.setFillStyle(0x1B5E20); label.setScale(1) })
+      bg.on('pointerdown', () => {
+        this.cameras.main.fadeOut(200, 0, 0, 0)
+        this.time.delayedCall(200, () => {
+          this.scene.start('GameScene', { holeIndex: i, scores: [] })
+        })
       })
     })
 

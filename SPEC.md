@@ -2,7 +2,7 @@
 
 ## Overview
 
-A browser-based mini-golf game where the player uses mouse drag to aim and control shot power. The game starts with one hole and is designed to expand to 3–5 holes (possibly up to 18 eventually).
+A browser-based mini-golf game where the player uses mouse drag to aim and control shot power. The game currently has 2 holes and is designed to expand to 3–5 holes (possibly up to 18 eventually).
 
 ---
 
@@ -195,6 +195,18 @@ Music loops throughout gameplay and fades during the scorecard scene.
 | (future) Menu navigation | Mouse click |
 
 No keyboard input required for gameplay. Mobile / touch is **not** in scope for the initial version but the responsive canvas layout should not actively prevent it.
+
+---
+
+## Hole 2 Layout
+
+Based on `holes/hole02.jpeg`. The course is a keyhole / golf-pin shape:
+
+- **Shape**: A circular top section connected by a narrow vertical corridor to a longer rectangular fairway. The left wall of the corridor has a large triangular bay jutting outward roughly one-third of the way down, forcing the player to use the angled walls or carefully thread the corridor.
+- **Tee box**: Bottom-center of the corridor. The ball starts here.
+- **Cup**: Centered inside the circular top section, near the top of the circle.
+- **Obstacles**: Two horizontal rectangular walls staggered across the corridor — the upper obstacle sits on the right half of the corridor, the lower obstacle sits on the left-center — creating a slalom the player must navigate.
+- **Boundary polygon** (16 vertices, clockwise): Circle approximated with 8 points atop a rectangular corridor; the left wall has three extra vertices forming the triangular bay at `[240, 370]`.
 
 ---
 
