@@ -63,6 +63,7 @@ export default class GameScene extends Phaser.Scene {
   setupSounds() {
     this.shotSound    = this.sound.add('shot_fired',    { volume: 0.8 })
     this.sinkSound    = this.sound.add('ball_sinking',  { volume: 0.9 })
+    this.sinkSound.addMarker({ name: 'play', start: 0.5, duration: 2.092 })
     this.rollingSound = this.sound.add('ball_rolling',  { loop: true, volume: 0.25 })
 
     // Bounce sounds clipped to first ~1 second (first bounce hit only)
@@ -113,7 +114,7 @@ export default class GameScene extends Phaser.Scene {
 
     // Tee box (lighter green)
     gfx.fillStyle(0x81C784)
-    gfx.fillRect(tee.x - 22, tee.y - 22, 44, 44)
+    gfx.fillRect(tee.x - 44, tee.y - 44, 88, 88)
 
     // Border outline
     gfx.lineStyle(8, 0x2E7D32, 1)
@@ -419,7 +420,14 @@ export default class GameScene extends Phaser.Scene {
     this.matter.body.setVelocity(this.ball, { x: 0, y: 0 })
     this.matter.body.setStatic(this.ball, true)
     this.rollingSound.stop()
-    this.sinkSound.play()
+    this.sinkSound.play('play')
+
+    // Advance only after BOTH the ball animation and the sink sound finish
+    let animDone = false
+    let soundDone = false
+    const tryAdvance = () => { if (animDone && soundDone) this.completeHole() }
+
+    this.sinkSound.once('complete', () => { soundDone = true; tryAdvance() })
 
     // Animate ball into cup
     this.tweens.add({
@@ -431,9 +439,7 @@ export default class GameScene extends Phaser.Scene {
       alpha: 0,
       duration: 500,
       ease: 'Cubic.easeIn',
-      onComplete: () => {
-        this.time.delayedCall(200, () => this.completeHole())
-      },
+      onComplete: () => { animDone = true; tryAdvance() },
     })
   }
 
