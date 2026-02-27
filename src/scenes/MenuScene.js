@@ -97,8 +97,27 @@ export default class MenuScene extends Phaser.Scene {
       })
     })
 
+    // Level Editor button
+    const edBg = this.add.rectangle(width / 2, height / 2 + 220, 180, 40, 0x1B5E20)
+      .setStrokeStyle(2, 0x81C784)
+      .setInteractive({ cursor: 'pointer' })
+    const edText = this.add.text(width / 2, height / 2 + 220, '✏ Level Editor', {
+      fontSize: '18px',
+      fontFamily: 'system-ui, Arial, sans-serif',
+      color: '#A5D6A7',
+    }).setOrigin(0.5)
+
+    edBg.on('pointerover', () => { edBg.setFillStyle(0x2E7D32); edText.setColor('#FFFFFF') })
+    edBg.on('pointerout',  () => { edBg.setFillStyle(0x1B5E20); edText.setColor('#A5D6A7') })
+    edBg.on('pointerdown', () => {
+      this.cameras.main.fadeOut(200, 0, 0, 0)
+      this.time.delayedCall(200, () => {
+        this.scene.start('EditorScene')
+      })
+    })
+
     // Controls hint
-    this.add.text(width / 2, height - 40, 'Click & drag the ball to aim — release to shoot', {
+    this.add.text(width / 2, height - 24, 'Click & drag the ball to aim — release to shoot', {
       fontSize: '16px',
       fontFamily: 'system-ui, Arial, sans-serif',
       color: '#81C784',

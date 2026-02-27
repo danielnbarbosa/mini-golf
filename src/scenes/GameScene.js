@@ -13,17 +13,19 @@ export default class GameScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.holeIndex = data.holeIndex ?? 0
-    this.scores = data.scores ?? []
-    this.strokes = 0
-    this.isDragging = false
-    this.ballStopped = true
-    this.ballSunk = false
+    this.holeIndex    = data.holeIndex  ?? 0
+    this.scores       = data.scores     ?? []
+    this.fromEditor   = data.fromEditor ?? false
+    this.editorLevel  = data.levelData  ?? null
+    this.strokes      = 0
+    this.isDragging   = false
+    this.ballStopped  = true
+    this.ballSunk     = false
     this.currentPointer = null
   }
 
   create() {
-    this.levelData = LEVELS[HOLE_SEQUENCE[this.holeIndex]]
+    this.levelData = this.editorLevel ?? LEVELS[HOLE_SEQUENCE[this.holeIndex]]
 
     // Audio
     this.setupSounds()
@@ -64,6 +66,14 @@ export default class GameScene extends Phaser.Scene {
     this.input.on('pointerdown', this.onPointerDown, this)
     this.input.on('pointermove', this.onPointerMove, this)
     this.input.on('pointerup', this.onPointerUp, this)
+
+    // ESC returns to editor in test mode
+    if (this.fromEditor) {
+      this.input.keyboard.on('keydown-ESC', () => {
+        this.cameras.main.fadeOut(200, 0, 0, 0)
+        this.time.delayedCall(200, () => this.scene.start('EditorScene'))
+      })
+    }
 
     this.cameras.main.fadeIn(300, 0, 0, 0)
 
@@ -282,6 +292,13 @@ export default class GameScene extends Phaser.Scene {
   }
 
   completeHole() {
+    // In test mode, always return to the editor
+    if (this.fromEditor) {
+      this.cameras.main.fadeOut(300, 0, 0, 0)
+      this.time.delayedCall(300, () => this.scene.start('EditorScene'))
+      return
+    }
+
     const { par } = this.levelData
     const newScores = [...this.scores, { strokes: this.strokes, par }]
     const isLastHole = this.holeIndex >= HOLE_SEQUENCE.length - 1

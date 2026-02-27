@@ -6,6 +6,7 @@
   <title>Mini Golf</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
+
     body {
       background: #1B5E20;
       display: flex;
@@ -14,10 +15,371 @@
       height: 100vh;
       overflow: hidden;
     }
+
     canvas { display: block; }
+
+    /* ── Editor toolbar ──────────────────────────────────────── */
+    #editor-toolbar {
+      display: none;
+      width: 900px;
+      max-width: 100%;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      padding: 7px 10px;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+      font-family: system-ui, Arial, sans-serif;
+      font-size: 13px;
+    }
+
+    .tb-sep {
+      width: 1px;
+      height: 22px;
+      background: #444;
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+
+    .tb-group {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    #editor-toolbar button {
+      background: #2a2a2a;
+      color: #ccc;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: background 0.1s, color 0.1s;
+    }
+
+    #editor-toolbar button:hover {
+      background: #3a3a3a;
+      color: #fff;
+    }
+
+    #editor-toolbar button.active {
+      background: #2E7D32;
+      color: #fff;
+      border-color: #4CAF50;
+    }
+
+    #editor-toolbar button.danger {
+      border-color: #b71c1c;
+      color: #ef9a9a;
+    }
+
+    #editor-toolbar button.danger:hover {
+      background: #b71c1c;
+      color: #fff;
+    }
+
+    #editor-toolbar .hint {
+      color: #666;
+      font-size: 11px;
+      margin-left: 4px;
+    }
+
+    /* ── Export modal ────────────────────────────────────────── */
+    #export-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #export-modal .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    #export-modal .modal-box {
+      position: relative;
+      background: #1e1e1e;
+      border: 2px solid #4CAF50;
+      border-radius: 8px;
+      padding: 28px 36px;
+      min-width: 340px;
+      color: #eee;
+      font-family: system-ui, Arial, sans-serif;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #export-modal h2 {
+      font-size: 20px;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    #export-modal label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    #export-modal input {
+      background: #2a2a2a;
+      border: 1px solid #555;
+      border-radius: 4px;
+      color: #fff;
+      padding: 7px 10px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    #export-modal input:focus {
+      border-color: #4CAF50;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
+    .modal-buttons button {
+      border-radius: 4px;
+      padding: 8px 20px;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid #555;
+    }
+
+    #export-cancel {
+      background: #2a2a2a;
+      color: #aaa;
+    }
+
+    #export-cancel:hover {
+      background: #3a3a3a;
+      color: #fff;
+    }
+
+    #export-confirm {
+      background: #2E7D32;
+      color: #fff;
+      border-color: #4CAF50;
+    }
+
+    #export-confirm:hover {
+      background: #388E3C;
+    }
   </style>
 </head>
 <body>
+  <!-- Editor toolbar (shown only in EditorScene) -->
+  <div id="editor-toolbar">
+    <div class="tb-group">
+      <button class="mode-btn active" data-mode="boundary">Boundary</button>
+      <button class="mode-btn" data-mode="tee">Tee</button>
+      <button class="mode-btn" data-mode="cup">Cup</button>
+      <button class="mode-btn" data-mode="wall">+ Wall</button>
+      <button class="mode-btn" data-mode="sand">+ Sand</button>
+      <button class="mode-btn" data-mode="select">Select</button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group">
+      <button id="btn-snap" class="active">⊞ Snap</button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group">
+      <button id="btn-load">↑ Load</button>
+      <button id="btn-test">▶ Test</button>
+      <button id="btn-export">↓ Export</button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group">
+      <button id="btn-reset-boundary" class="danger">Reset Boundary</button>
+      <button id="btn-reset-all" class="danger">Clear All</button>
+    </div>
+    <span class="hint" id="toolbar-hint">Click to place boundary vertices · Click first vertex or press Enter to close</span>
+  </div>
+
+  <!-- Export modal -->
+  <div id="export-modal">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-box">
+      <h2>Export Level</h2>
+      <label>
+        Filename
+        <input id="export-filename" type="text" value="hole04" spellcheck="false" />
+      </label>
+      <label>
+        Par
+        <input id="export-par" type="number" value="3" min="1" max="9" />
+      </label>
+      <label>
+        Max Strokes
+        <input id="export-maxstrokes" type="number" value="6" min="1" max="20" />
+      </label>
+      <div class="modal-buttons">
+        <button id="export-cancel">Cancel</button>
+        <button id="export-confirm">Download JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for loading levels -->
+  <input id="file-input" type="file" accept=".json" style="display:none" />
+
   <script type="module" src="/src/main.js"></script>
+
+  <script type="module">
+    let editorScene = null
+
+    const toolbar   = document.getElementById('editor-toolbar')
+    const modal     = document.getElementById('export-modal')
+    const fileInput = document.getElementById('file-input')
+
+    const HINTS = {
+      boundary: 'Click to place vertices · Click first vertex (red) to close · Ctrl+Z to undo last vertex',
+      tee:      'Click anywhere on the course to place the tee',
+      cup:      'Click anywhere on the course to place the cup',
+      wall:     'Click to place a wall obstacle (then resize with handles)',
+      sand:     'Click to place a sand trap (then resize with handles)',
+      select:   'Click to select · Drag to move · Drag handles to resize · Delete to remove',
+    }
+
+    // ── Editor lifecycle ──────────────────────────────────────────────
+
+    window.addEventListener('editor-open', (e) => {
+      editorScene = e.detail.scene
+      toolbar.style.display = 'flex'
+      document.body.style.flexDirection  = 'column'
+      document.body.style.justifyContent = 'flex-start'
+      document.body.style.alignItems     = 'center'
+      document.body.style.paddingTop     = '8px'
+    })
+
+    window.addEventListener('editor-close', () => {
+      editorScene = null
+      toolbar.style.display = 'none'
+      document.body.style.flexDirection  = ''
+      document.body.style.justifyContent = ''
+      document.body.style.alignItems     = ''
+      document.body.style.paddingTop     = ''
+    })
+
+    window.addEventListener('editor-mode-change', (e) => {
+      const mode = e.detail.mode
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode)
+      })
+      document.getElementById('toolbar-hint').textContent = HINTS[mode] ?? ''
+    })
+
+    window.addEventListener('editor-snap-change', (e) => {
+      document.getElementById('btn-snap').classList.toggle('active', e.detail.snapEnabled)
+    })
+
+    // ── Mode buttons ──────────────────────────────────────────────────
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (editorScene) editorScene.setMode(btn.dataset.mode)
+      })
+    })
+
+    // ── Snap ──────────────────────────────────────────────────────────
+
+    document.getElementById('btn-snap').addEventListener('click', () => {
+      if (editorScene) editorScene.toggleSnap()
+    })
+
+    // ── Load ──────────────────────────────────────────────────────────
+
+    document.getElementById('btn-load').addEventListener('click', () => {
+      fileInput.click()
+    })
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0]
+      if (file && editorScene) {
+        editorScene.loadFromFile(file)
+        e.target.value = ''  // reset so same file can be re-loaded
+      }
+    })
+
+    // ── Test ──────────────────────────────────────────────────────────
+
+    document.getElementById('btn-test').addEventListener('click', () => {
+      if (!editorScene) return
+      if (editorScene.canExport()) {
+        editorScene.testLevel()
+      } else {
+        alert('Finish the boundary, place the tee, and place the cup before testing.')
+      }
+    })
+
+    // ── Export ────────────────────────────────────────────────────────
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      if (!editorScene) return
+      if (editorScene.canExport()) {
+        modal.style.display = 'flex'
+        document.getElementById('export-filename').focus()
+        document.getElementById('export-filename').select()
+      } else {
+        alert('Finish the boundary, place the tee, and place the cup before exporting.')
+      }
+    })
+
+    document.getElementById('modal-backdrop').addEventListener('click', () => {
+      modal.style.display = 'none'
+    })
+
+    document.getElementById('export-cancel').addEventListener('click', () => {
+      modal.style.display = 'none'
+    })
+
+    document.getElementById('export-confirm').addEventListener('click', () => {
+      const filename   = document.getElementById('export-filename').value.trim() || 'level'
+      const par        = parseInt(document.getElementById('export-par').value)        || 3
+      const maxStrokes = parseInt(document.getElementById('export-maxstrokes').value) || 6
+      if (editorScene) {
+        editorScene.exportLevel(filename, par, maxStrokes)
+        modal.style.display = 'none'
+      }
+    })
+
+    // Enter key in modal confirms export
+    modal.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('export-confirm').click()
+      if (e.key === 'Escape') modal.style.display = 'none'
+    })
+
+    // ── Reset ─────────────────────────────────────────────────────────
+
+    document.getElementById('btn-reset-boundary').addEventListener('click', () => {
+      if (editorScene) editorScene.resetBoundary()
+    })
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      if (confirm('Clear everything? This removes the boundary, tee, cup, and all obstacles.')) {
+        if (editorScene) editorScene.resetAll()
+      }
+    })
+  </script>
 </body>
 </html>

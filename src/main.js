@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import BootScene from './scenes/BootScene.js'
 import MenuScene from './scenes/MenuScene.js'
+import EditorScene from './scenes/EditorScene.js'
 import GameScene from './scenes/GameScene.js'
 import HoleCompleteScene from './scenes/HoleCompleteScene.js'
 import ScorecardScene from './scenes/ScorecardScene.js'
@@ -21,7 +22,7 @@ const config = {
       debug: false,
     },
   },
-  scene: [BootScene, MenuScene, GameScene, HoleCompleteScene, ScorecardScene],
+  scene: [BootScene, MenuScene, EditorScene, GameScene, HoleCompleteScene, ScorecardScene],
 }
 
 new Phaser.Game(config)
