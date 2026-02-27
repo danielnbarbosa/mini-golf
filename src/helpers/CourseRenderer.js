@@ -56,7 +56,7 @@ export function createBoundaryWalls(scene, levelData) {
     scene.matter.add.rectangle(cx, cy, len, WALL_THICKNESS, {
       isStatic: true,
       angle,
-      restitution: 0.85,
+      restitution: 0.95,
       friction: 0,
       frictionStatic: 0,
       label: 'wall',
@@ -79,7 +79,7 @@ export function createObstacles(scene, levelData) {
       // Physics
       scene.matter.add.rectangle(obs.x, obs.y, obs.width, obs.height, {
         isStatic: true,
-        restitution: 0.85,
+        restitution: 0.95,
         friction: 0,
         frictionStatic: 0,
         label: 'obstacle',
