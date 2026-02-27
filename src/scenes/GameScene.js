@@ -160,6 +160,8 @@ export default class GameScene extends Phaser.Scene {
 
     if (dist < BALL_RADIUS * 3.5) {
       this.isDragging = true
+      this.dragOriginX = pointer.x
+      this.dragOriginY = pointer.y
       this.currentPointer = pointer
     }
   }
@@ -181,8 +183,8 @@ export default class GameScene extends Phaser.Scene {
   updateAimIndicator(pointer) {
     const bx = this.ball.visual.x
     const by = this.ball.visual.y
-    const dx = pointer.x - bx
-    const dy = pointer.y - by
+    const dx = pointer.x - this.dragOriginX
+    const dy = pointer.y - this.dragOriginY
     const rawDist = Math.sqrt(dx * dx + dy * dy)
 
     if (rawDist < 2) {
@@ -233,10 +235,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   fireShot(pointer) {
-    const bx = this.ball.visual.x
-    const by = this.ball.visual.y
-    const dx = pointer.x - bx
-    const dy = pointer.y - by
+    const dx = pointer.x - this.dragOriginX
+    const dy = pointer.y - this.dragOriginY
     const rawDist = Math.sqrt(dx * dx + dy * dy)
 
     if (rawDist < 5) return
