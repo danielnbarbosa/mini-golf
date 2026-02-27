@@ -67,13 +67,19 @@ export default class GameScene extends Phaser.Scene {
     this.input.on('pointermove', this.onPointerMove, this)
     this.input.on('pointerup', this.onPointerUp, this)
 
-    // ESC returns to editor in test mode
-    if (this.fromEditor) {
-      this.input.keyboard.on('keydown-ESC', () => {
+    // ESC: cancel shot if dragging, otherwise return to editor in test mode
+    this.input.keyboard.on('keydown-ESC', () => {
+      if (this.isDragging) {
+        this.isDragging = false
+        this.aimGfx.clear()
+        this.currentPointer = null
+        return
+      }
+      if (this.fromEditor) {
         this.cameras.main.fadeOut(200, 0, 0, 0)
         this.time.delayedCall(200, () => this.scene.start('EditorScene'))
-      })
-    }
+      }
+    })
 
     this.cameras.main.fadeIn(300, 0, 0, 0)
 
