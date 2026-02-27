@@ -45,6 +45,9 @@ export default class GameScene extends Phaser.Scene {
     // Obstacles (visual + physics)
     createObstacles(this, this.levelData)
 
+    // Store sand traps for per-frame friction checks
+    this.sandTraps = (this.levelData.obstacles ?? []).filter(o => o.type === 'sand')
+
     // Cup visual
     drawCup(this, this.levelData)
 
@@ -302,10 +305,21 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
+  applySandFriction() {
+    const bx = this.ball.visual.x
+    const by = this.ball.visual.y
+    const inSand = this.sandTraps.some(s =>
+      bx >= s.x - s.width / 2 && bx <= s.x + s.width / 2 &&
+      by >= s.y - s.height / 2 && by <= s.y + s.height / 2
+    )
+    this.ball.body.frictionAir = inSand ? 0.18 : 0.022
+  }
+
   update() {
     if (this.ballSunk) return
 
     updateBallVisuals(this.ball)
+    this.applySandFriction()
     this.checkBallState()
   }
 }

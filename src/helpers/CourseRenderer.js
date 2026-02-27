@@ -84,6 +84,29 @@ export function createObstacles(scene, levelData) {
         frictionStatic: 0,
         label: 'obstacle',
       })
+    } else if (obs.type === 'sand') {
+      const sx = obs.x - obs.width / 2
+      const sy = obs.y - obs.height / 2
+
+      // Sandy fill
+      gfx.fillStyle(0xC8A96E)
+      gfx.fillRect(sx, sy, obs.width, obs.height)
+
+      // Sand texture dots
+      gfx.fillStyle(0xA07840, 0.75)
+      for (let dx = 8; dx < obs.width - 4; dx += 13) {
+        for (let dy = 8; dy < obs.height - 4; dy += 13) {
+          const jx = ((dx * 7 + dy * 3) % 10) - 5
+          const jy = ((dx * 3 + dy * 11) % 10) - 5
+          gfx.fillCircle(sx + dx + jx, sy + dy + jy, 1.5)
+        }
+      }
+
+      // Border
+      gfx.lineStyle(2, 0x9E7B46, 1)
+      gfx.strokeRect(sx, sy, obs.width, obs.height)
+
+      // No physics body — ball passes through sand
     }
   }
 }
