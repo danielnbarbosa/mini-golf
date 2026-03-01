@@ -164,7 +164,7 @@ export default class GameScene extends Phaser.Scene {
       this.ball.visual.x, this.ball.visual.y
     )
 
-    if (dist < BALL_RADIUS * 3.5) {
+    if (dist < BALL_RADIUS * 5) {
       this.isDragging = true
       this.dragOriginX = pointer.x
       this.dragOriginY = pointer.y
@@ -213,7 +213,7 @@ export default class GameScene extends Phaser.Scene {
     this.aimGfx.clear()
 
     // Arrow shaft
-    this.aimGfx.lineStyle(3, color, 0.9)
+    this.aimGfx.lineStyle(4, color, 0.9)
     this.aimGfx.beginPath()
     this.aimGfx.moveTo(bx, by)
     this.aimGfx.lineTo(

@@ -117,7 +117,11 @@ export default class MenuScene extends Phaser.Scene {
     })
 
     // Controls hint
-    this.add.text(width / 2, height - 24, 'Click & drag the ball to aim — release to shoot', {
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0
+    const controlsHint = isTouch
+      ? 'Tap & drag the ball to aim — release to shoot'
+      : 'Click & drag the ball to aim — release to shoot'
+    this.add.text(width / 2, height - 24, controlsHint, {
       fontSize: '16px',
       fontFamily: 'system-ui, Arial, sans-serif',
       color: '#81C784',

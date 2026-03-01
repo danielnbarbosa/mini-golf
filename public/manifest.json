@@ -1,0 +1,9 @@
+{
+  "name": "Mini Golf",
+  "short_name": "Mini Golf",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1B5E20",
+  "theme_color": "#1B5E20"
+}
