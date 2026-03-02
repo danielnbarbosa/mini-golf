@@ -3,6 +3,8 @@ import { LEVELS, HOLE_SEQUENCE } from '../levels.js'
 import { drawCourse, createBoundaryWalls, createObstacles, drawCup } from '../helpers/CourseRenderer.js'
 import { createBall, updateBallVisuals, checkBallSink, sinkBall, BALL_RADIUS } from '../helpers/BallManager.js'
 
+const WORLD_W = 900
+const WORLD_H = 700
 const MAX_DRAG = 200
 const MAX_VELOCITY = 15       // px per physics step
 const STOP_THRESHOLD = 0.4   // px per step
@@ -26,6 +28,10 @@ export default class GameScene extends Phaser.Scene {
 
   create() {
     this.levelData = this.editorLevel ?? LEVELS[HOLE_SEQUENCE[this.holeIndex]]
+
+    // Camera: zoom to fit 900x700 game world in available viewport
+    this.setupCamera(this.scale.width, this.scale.height)
+    this.scale.on('resize', this._onResize, this)
 
     // Audio
     this.setupSounds()
@@ -59,7 +65,7 @@ export default class GameScene extends Phaser.Scene {
     // Aim indicator (top layer)
     this.aimGfx = this.add.graphics().setDepth(10)
 
-    // HUD (always on top)
+    // HUD (always on top, fixed to viewport)
     this.createHUD()
 
     // Input
@@ -86,7 +92,21 @@ export default class GameScene extends Phaser.Scene {
     this.events.on('shutdown', this.cleanup, this)
   }
 
+  setupCamera(w, h) {
+    const zoom = Math.min(w / WORLD_W, h / WORLD_H)
+    this.cameras.main.setZoom(zoom)
+    this.cameras.main.centerOn(WORLD_W / 2, WORLD_H / 2)
+  }
+
+  _onResize(gameSize) {
+    this.setupCamera(gameSize.width, gameSize.height)
+    if (this.hudContainer) {
+      this.hudContainer.setScale(1 / this.cameras.main.zoom)
+    }
+  }
+
   cleanup() {
+    this.scale.off('resize', this._onResize, this)
     this.input.off('pointerdown', this.onPointerDown, this)
     this.input.off('pointermove', this.onPointerMove, this)
     this.input.off('pointerup', this.onPointerUp, this)
@@ -134,17 +154,24 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createHUD() {
+    const invZ = 1 / this.cameras.main.zoom
+
+    this.hudContainer = this.add.container(0, 0)
+      .setScrollFactor(0)
+      .setScale(invZ)
+      .setDepth(20)
+
     this.hudBg = this.add.rectangle(10, 10, 260, 40, 0x000000, 0.55)
       .setOrigin(0, 0)
-      .setDepth(20)
 
     this.hudText = this.add.text(20, 18, '', {
       fontSize: '18px',
       fontFamily: 'system-ui, Arial, sans-serif',
       color: '#FFFFFF',
       fontStyle: 'bold',
-    }).setDepth(20)
+    })
 
+    this.hudContainer.add([this.hudBg, this.hudText])
     this.updateHUD()
   }
 
@@ -160,14 +187,14 @@ export default class GameScene extends Phaser.Scene {
     if (!this.ballStopped || this.ballSunk) return
 
     const dist = Phaser.Math.Distance.Between(
-      pointer.x, pointer.y,
+      pointer.worldX, pointer.worldY,
       this.ball.visual.x, this.ball.visual.y
     )
 
     if (dist < BALL_RADIUS * 5) {
       this.isDragging = true
-      this.dragOriginX = pointer.x
-      this.dragOriginY = pointer.y
+      this.dragOriginX = pointer.worldX
+      this.dragOriginY = pointer.worldY
       this.currentPointer = pointer
     }
   }
@@ -189,8 +216,8 @@ export default class GameScene extends Phaser.Scene {
   updateAimIndicator(pointer) {
     const bx = this.ball.visual.x
     const by = this.ball.visual.y
-    const dx = pointer.x - this.dragOriginX
-    const dy = pointer.y - this.dragOriginY
+    const dx = pointer.worldX - this.dragOriginX
+    const dy = pointer.worldY - this.dragOriginY
     const rawDist = Math.sqrt(dx * dx + dy * dy)
 
     if (rawDist < 2) {
@@ -241,8 +268,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   fireShot(pointer) {
-    const dx = pointer.x - this.dragOriginX
-    const dy = pointer.y - this.dragOriginY
+    const dx = pointer.worldX - this.dragOriginX
+    const dy = pointer.worldY - this.dragOriginY
     const rawDist = Math.sqrt(dx * dx + dy * dy)
 
     if (rawDist < 5) return

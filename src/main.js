@@ -8,11 +8,9 @@ import ScorecardScene from './scenes/ScorecardScene.js'
 
 const config = {
   type: Phaser.AUTO,
-  width: 900,
-  height: 700,
   backgroundColor: '#1B5E20',
   scale: {
-    mode: Phaser.Scale.FIT,
+    mode: Phaser.Scale.RESIZE,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   physics: {

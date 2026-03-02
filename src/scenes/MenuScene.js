@@ -15,9 +15,9 @@ export default class MenuScene extends Phaser.Scene {
     // Decorative circles (course silhouette)
     const deco = this.add.graphics()
     deco.fillStyle(0x388E3C, 0.5)
-    deco.fillCircle(150, 150, 80)
-    deco.fillCircle(750, 500, 100)
-    deco.fillCircle(500, 200, 60)
+    deco.fillCircle(width * 0.17, height * 0.18, 80)
+    deco.fillCircle(width * 0.83, height * 0.7, 100)
+    deco.fillCircle(width * 0.55, height * 0.25, 60)
 
     // Title
     this.add.text(width / 2, height / 2 - 130, 'MINI GOLF', {

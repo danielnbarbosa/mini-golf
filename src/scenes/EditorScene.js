@@ -24,6 +24,10 @@ export default class EditorScene extends Phaser.Scene {
   create() {
     this.loadFromStorage()
 
+    // Camera: zoom to fit 900x700 editor grid in available viewport
+    this.setupCamera(this.scale.width, this.scale.height)
+    this.scale.on('resize', this._onResize, this)
+
     // Graphics layers
     this.courseGfx  = this.add.graphics().setDepth(0)
     this.gridGfx    = this.add.graphics().setDepth(1)
@@ -51,7 +55,18 @@ export default class EditorScene extends Phaser.Scene {
     this.events.on('shutdown', this.onShutdown, this)
   }
 
+  setupCamera(w, h) {
+    const zoom = Math.min(w / 900, h / 700)
+    this.cameras.main.setZoom(zoom)
+    this.cameras.main.centerOn(450, 350)
+  }
+
+  _onResize(gameSize) {
+    this.setupCamera(gameSize.width, gameSize.height)
+  }
+
   onShutdown() {
+    this.scale.off('resize', this._onResize, this)
     this.input.off('pointerdown',  this.onPointerDown, this)
     this.input.off('pointermove',  this.onPointerMove,  this)
     this.input.off('pointerup',    this.onPointerUp,    this)
@@ -241,7 +256,7 @@ export default class EditorScene extends Phaser.Scene {
   // ── Input ─────────────────────────────────────────────────────────────
 
   onPointerDown(pointer) {
-    const raw = { x: pointer.x, y: pointer.y }
+    const raw = { x: pointer.worldX, y: pointer.worldY }
     const pt  = this.snapPt(raw.x, raw.y)
 
     switch (this.mode) {
@@ -355,11 +370,11 @@ export default class EditorScene extends Phaser.Scene {
     if (!ds) return
 
     if (ds.type === 'vertex') {
-      const pt = this.snapPt(pointer.x, pointer.y)
+      const pt = this.snapPt(pointer.worldX, pointer.worldY)
       this.draft.boundary[ds.idx] = [pt.x, pt.y]
       this.redrawAll()
     } else if (ds.type === 'obstacle') {
-      const pt = this.snapPt(pointer.x - ds.offsetX, pointer.y - ds.offsetY)
+      const pt = this.snapPt(pointer.worldX - ds.offsetX, pointer.worldY - ds.offsetY)
       this.draft.obstacles[ds.obsIdx].x = pt.x
       this.draft.obstacles[ds.obsIdx].y = pt.y
       this.redrawAll()
@@ -371,8 +386,8 @@ export default class EditorScene extends Phaser.Scene {
   resizeObstacle(ds, pointer) {
     const obs  = this.draft.obstacles[ds.obsIdx]
     const orig = ds.startObs
-    const px   = this.snap(pointer.x)
-    const py   = this.snap(pointer.y)
+    const px   = this.snap(pointer.worldX)
+    const py   = this.snap(pointer.worldY)
 
     const left   = orig.x - orig.width  / 2
     const right  = orig.x + orig.width  / 2
